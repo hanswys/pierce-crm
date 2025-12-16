@@ -4,7 +4,7 @@ from models import init_db
 
 # Initialize Flask app
 app = Flask(__name__)
-CORS(app, origins=['http://localhost:5173', 'http://127.0.0.1:5173'])
+CORS(app, origins=['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:5174', 'http://127.0.0.1:5174'])
 
 # Initialize database
 init_db()

@@ -1,7 +1,12 @@
+import os
 from datetime import datetime
 from sqlalchemy import create_engine, Column, Integer, String, Text, DateTime, Float, ForeignKey
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, relationship
+from dotenv import load_dotenv
+
+load_dotenv()
 
 Base = declarative_base()
 
@@ -41,33 +46,25 @@ class Client(Base):
 
 
 class ConsentForm(Base):
+    """
+    Consent form with JSONB storage for flexible form content.
+    The form_content field stores all waiver answers as JSON, allowing
+    form questions to change without database schema changes.
+    """
     __tablename__ = 'consent_forms'
     
     id = Column(Integer, primary_key=True)
     client_id = Column(Integer, ForeignKey('clients.id'), nullable=False)
     
-    # Piercing details
-    piercing_type = Column(String(100), nullable=False)
-    piercing_location = Column(String(100))
-    jewelry_type = Column(String(100))
-    jewelry_material = Column(String(100))
+    # Metadata fields (indexed for queries)
+    service_type = Column(String(100), nullable=False)  # e.g., "piercing", "tattoo"
     
-    # Health information
-    has_allergies = Column(String(10), default='no')
-    allergies_details = Column(Text)
-    has_medical_conditions = Column(String(10), default='no')
-    medical_conditions_details = Column(Text)
-    is_pregnant = Column(String(10), default='no')
-    taking_medications = Column(String(10), default='no')
-    medications_details = Column(Text)
+    # Flexible form content as JSONB
+    form_content = Column(JSONB, default={})
     
-    # Consent acknowledgments
-    understands_risks = Column(String(10), default='yes')
-    agrees_aftercare = Column(String(10), default='yes')
-    is_18_or_has_guardian = Column(String(10), default='yes')
-    
-    # Signature
+    # File URLs
     signature_data = Column(Text)  # Base64 encoded signature image
+    id_photo_url = Column(String(500))  # Firebase Storage URL for ID photo
     
     # Timestamps
     signed_at = Column(DateTime, default=datetime.utcnow)
@@ -79,21 +76,10 @@ class ConsentForm(Base):
             'id': self.id,
             'client_id': self.client_id,
             'client_name': f"{self.client.first_name} {self.client.last_name}" if self.client else None,
-            'piercing_type': self.piercing_type,
-            'piercing_location': self.piercing_location,
-            'jewelry_type': self.jewelry_type,
-            'jewelry_material': self.jewelry_material,
-            'has_allergies': self.has_allergies,
-            'allergies_details': self.allergies_details,
-            'has_medical_conditions': self.has_medical_conditions,
-            'medical_conditions_details': self.medical_conditions_details,
-            'is_pregnant': self.is_pregnant,
-            'taking_medications': self.taking_medications,
-            'medications_details': self.medications_details,
-            'understands_risks': self.understands_risks,
-            'agrees_aftercare': self.agrees_aftercare,
-            'is_18_or_has_guardian': self.is_18_or_has_guardian,
+            'service_type': self.service_type,
+            'form_content': self.form_content or {},
             'signature_data': self.signature_data,
+            'id_photo_url': self.id_photo_url,
             'signed_at': self.signed_at.isoformat() if self.signed_at else None
         }
 
@@ -128,8 +114,20 @@ class InventoryItem(Base):
 
 
 # Database initialization
-def init_db(db_path='sqlite:///database.db'):
-    engine = create_engine(db_path)
+def init_db(db_url=None):
+    """
+    Initialize database connection.
+    Uses DATABASE_URL env var for Neon PostgreSQL, falls back to SQLite for local dev.
+    """
+    if db_url is None:
+        db_url = os.getenv('DATABASE_URL')
+    
+    # Fallback to SQLite for local development without Neon
+    if not db_url:
+        db_url = 'sqlite:///database.db'
+        print("⚠️  No DATABASE_URL found, using local SQLite database")
+    
+    engine = create_engine(db_url)
     Base.metadata.create_all(engine)
     Session = sessionmaker(bind=engine)
     return engine, Session

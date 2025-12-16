@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
-import { Plus, Search, Eye, Trash2, X, FileText, ChevronRight, ChevronLeft, Check } from 'lucide-react'
+import { Plus, Search, Eye, Trash2, X, FileText, ChevronRight, ChevronLeft, Check, Image } from 'lucide-react'
 import SignaturePad from '../components/SignaturePad'
+import IDUpload from '../components/IDUpload'
 
 interface Client {
   id: number
@@ -12,21 +13,25 @@ interface ConsentForm {
   id: number
   client_id: number
   client_name: string
-  piercing_type: string
-  piercing_location: string
-  jewelry_type: string
-  jewelry_material: string
-  has_allergies: string
-  allergies_details: string
-  has_medical_conditions: string
-  medical_conditions_details: string
-  is_pregnant: string
-  taking_medications: string
-  medications_details: string
-  understands_risks: string
-  agrees_aftercare: string
-  is_18_or_has_guardian: string
+  service_type: string
+  form_content: {
+    piercing_type?: string
+    piercing_location?: string
+    jewelry_type?: string
+    jewelry_material?: string
+    has_allergies?: string
+    allergies_details?: string
+    has_medical_conditions?: string
+    medical_conditions_details?: string
+    is_pregnant?: string
+    taking_medications?: string
+    medications_details?: string
+    understands_risks?: string
+    agrees_aftercare?: string
+    is_18_or_has_guardian?: string
+  }
   signature_data: string
+  id_photo_url: string
   signed_at: string
 }
 
@@ -44,21 +49,25 @@ const JEWELRY_MATERIALS = [
 
 const initialFormData = {
   client_id: 0,
-  piercing_type: '',
-  piercing_location: '',
-  jewelry_type: '',
-  jewelry_material: '',
-  has_allergies: 'no',
-  allergies_details: '',
-  has_medical_conditions: 'no',
-  medical_conditions_details: '',
-  is_pregnant: 'no',
-  taking_medications: 'no',
-  medications_details: '',
-  understands_risks: 'yes',
-  agrees_aftercare: 'yes',
-  is_18_or_has_guardian: 'yes',
-  signature_data: ''
+  service_type: 'piercing',
+  form_content: {
+    piercing_type: '',
+    piercing_location: '',
+    jewelry_type: '',
+    jewelry_material: '',
+    has_allergies: 'no',
+    allergies_details: '',
+    has_medical_conditions: 'no',
+    medical_conditions_details: '',
+    is_pregnant: 'no',
+    taking_medications: 'no',
+    medications_details: '',
+    understands_risks: 'yes',
+    agrees_aftercare: 'yes',
+    is_18_or_has_guardian: 'yes',
+  },
+  signature_data: '',
+  id_photo_url: ''
 }
 
 export default function ConsentForms() {
@@ -72,6 +81,8 @@ export default function ConsentForms() {
   const [formData, setFormData] = useState(initialFormData)
   const [saving, setSaving] = useState(false)
   const [search, setSearch] = useState('')
+  
+  const TOTAL_STEPS = 5
   
   useEffect(() => {
     fetchForms()
@@ -138,6 +149,17 @@ export default function ConsentForms() {
     setFormData({ ...formData, signature_data: signatureData })
   }
   
+  const handleIDUpload = (url: string) => {
+    setFormData({ ...formData, id_photo_url: url })
+  }
+  
+  const updateFormContent = (field: string, value: string) => {
+    setFormData({
+      ...formData,
+      form_content: { ...formData.form_content, [field]: value }
+    })
+  }
+  
   const handleSubmit = async () => {
     if (!formData.signature_data) {
       alert('Please provide a signature')
@@ -165,8 +187,10 @@ export default function ConsentForms() {
   
   const filteredForms = forms.filter(form => 
     form.client_name?.toLowerCase().includes(search.toLowerCase()) ||
-    form.piercing_type?.toLowerCase().includes(search.toLowerCase())
+    form.form_content?.piercing_type?.toLowerCase().includes(search.toLowerCase())
   )
+  
+  const stepLabels = ['Client', 'Piercing', 'Health', 'ID Photo', 'Sign']
   
   if (loading) {
     return (
@@ -212,6 +236,7 @@ export default function ConsentForms() {
                   <th>Client</th>
                   <th>Piercing Type</th>
                   <th>Jewelry</th>
+                  <th>ID</th>
                   <th>Signed At</th>
                   <th>Actions</th>
                 </tr>
@@ -220,8 +245,15 @@ export default function ConsentForms() {
                 {filteredForms.map((form) => (
                   <tr key={form.id}>
                     <td><strong>{form.client_name}</strong></td>
-                    <td>{form.piercing_type}</td>
-                    <td>{form.jewelry_material}</td>
+                    <td>{form.form_content?.piercing_type}</td>
+                    <td>{form.form_content?.jewelry_material}</td>
+                    <td>
+                      {form.id_photo_url ? (
+                        <span style={{ color: 'var(--color-success)' }}>✓ Uploaded</span>
+                      ) : (
+                        <span className="text-muted">-</span>
+                      )}
+                    </td>
                     <td>{new Date(form.signed_at).toLocaleDateString()}</td>
                     <td>
                       <div className="flex gap-sm">
@@ -270,24 +302,22 @@ export default function ConsentForms() {
             
             {/* Progress Steps */}
             <div className="form-steps" style={{ padding: '1rem' }}>
-              {[1, 2, 3, 4].map((step, index) => (
-                <div key={step} style={{ display: 'flex', alignItems: 'center' }}>
-                  <div className={`step ${currentStep === step ? 'active' : ''} ${currentStep > step ? 'completed' : ''}`}>
-                    <div className="step-number">
-                      {currentStep > step ? <Check size={16} /> : step}
+              {stepLabels.map((label, index) => {
+                const step = index + 1
+                return (
+                  <div key={step} style={{ display: 'flex', alignItems: 'center' }}>
+                    <div className={`step ${currentStep === step ? 'active' : ''} ${currentStep > step ? 'completed' : ''}`}>
+                      <div className="step-number">
+                        {currentStep > step ? <Check size={16} /> : step}
+                      </div>
+                      <span className="step-label">{label}</span>
                     </div>
-                    <span className="step-label">
-                      {step === 1 && 'Client'}
-                      {step === 2 && 'Piercing'}
-                      {step === 3 && 'Health'}
-                      {step === 4 && 'Sign'}
-                    </span>
+                    {index < TOTAL_STEPS - 1 && (
+                      <div className={`step-connector ${currentStep > step ? 'completed' : ''}`} />
+                    )}
                   </div>
-                  {index < 3 && (
-                    <div className={`step-connector ${currentStep > step ? 'completed' : ''}`} />
-                  )}
-                </div>
-              ))}
+                )
+              })}
             </div>
             
             <div className="modal-body">
@@ -325,8 +355,8 @@ export default function ConsentForms() {
                     <label className="form-label">Piercing Type *</label>
                     <select
                       className="form-select"
-                      value={formData.piercing_type}
-                      onChange={(e) => setFormData({...formData, piercing_type: e.target.value})}
+                      value={formData.form_content.piercing_type}
+                      onChange={(e) => updateFormContent('piercing_type', e.target.value)}
                       required
                     >
                       <option value="">-- Select piercing type --</option>
@@ -341,8 +371,8 @@ export default function ConsentForms() {
                     <input
                       type="text"
                       className="form-input"
-                      value={formData.piercing_location}
-                      onChange={(e) => setFormData({...formData, piercing_location: e.target.value})}
+                      value={formData.form_content.piercing_location}
+                      onChange={(e) => updateFormContent('piercing_location', e.target.value)}
                       placeholder="e.g., Left ear, Right nostril"
                     />
                   </div>
@@ -353,8 +383,8 @@ export default function ConsentForms() {
                       <input
                         type="text"
                         className="form-input"
-                        value={formData.jewelry_type}
-                        onChange={(e) => setFormData({...formData, jewelry_type: e.target.value})}
+                        value={formData.form_content.jewelry_type}
+                        onChange={(e) => updateFormContent('jewelry_type', e.target.value)}
                         placeholder="e.g., Stud, Hoop, Barbell"
                       />
                     </div>
@@ -362,8 +392,8 @@ export default function ConsentForms() {
                       <label className="form-label">Jewelry Material *</label>
                       <select
                         className="form-select"
-                        value={formData.jewelry_material}
-                        onChange={(e) => setFormData({...formData, jewelry_material: e.target.value})}
+                        value={formData.form_content.jewelry_material}
+                        onChange={(e) => updateFormContent('jewelry_material', e.target.value)}
                         required
                       >
                         <option value="">-- Select material --</option>
@@ -386,8 +416,11 @@ export default function ConsentForms() {
                         <input
                           type="radio"
                           name="allergies"
-                          checked={formData.has_allergies === 'no'}
-                          onChange={() => setFormData({...formData, has_allergies: 'no', allergies_details: ''})}
+                          checked={formData.form_content.has_allergies === 'no'}
+                          onChange={() => {
+                            updateFormContent('has_allergies', 'no')
+                            updateFormContent('allergies_details', '')
+                          }}
                         />
                         No
                       </label>
@@ -395,17 +428,17 @@ export default function ConsentForms() {
                         <input
                           type="radio"
                           name="allergies"
-                          checked={formData.has_allergies === 'yes'}
-                          onChange={() => setFormData({...formData, has_allergies: 'yes'})}
+                          checked={formData.form_content.has_allergies === 'yes'}
+                          onChange={() => updateFormContent('has_allergies', 'yes')}
                         />
                         Yes
                       </label>
                     </div>
-                    {formData.has_allergies === 'yes' && (
+                    {formData.form_content.has_allergies === 'yes' && (
                       <textarea
                         className="form-textarea mt-md"
-                        value={formData.allergies_details}
-                        onChange={(e) => setFormData({...formData, allergies_details: e.target.value})}
+                        value={formData.form_content.allergies_details}
+                        onChange={(e) => updateFormContent('allergies_details', e.target.value)}
                         placeholder="Please describe your allergies..."
                       />
                     )}
@@ -418,8 +451,11 @@ export default function ConsentForms() {
                         <input
                           type="radio"
                           name="medical"
-                          checked={formData.has_medical_conditions === 'no'}
-                          onChange={() => setFormData({...formData, has_medical_conditions: 'no', medical_conditions_details: ''})}
+                          checked={formData.form_content.has_medical_conditions === 'no'}
+                          onChange={() => {
+                            updateFormContent('has_medical_conditions', 'no')
+                            updateFormContent('medical_conditions_details', '')
+                          }}
                         />
                         No
                       </label>
@@ -427,17 +463,17 @@ export default function ConsentForms() {
                         <input
                           type="radio"
                           name="medical"
-                          checked={formData.has_medical_conditions === 'yes'}
-                          onChange={() => setFormData({...formData, has_medical_conditions: 'yes'})}
+                          checked={formData.form_content.has_medical_conditions === 'yes'}
+                          onChange={() => updateFormContent('has_medical_conditions', 'yes')}
                         />
                         Yes
                       </label>
                     </div>
-                    {formData.has_medical_conditions === 'yes' && (
+                    {formData.form_content.has_medical_conditions === 'yes' && (
                       <textarea
                         className="form-textarea mt-md"
-                        value={formData.medical_conditions_details}
-                        onChange={(e) => setFormData({...formData, medical_conditions_details: e.target.value})}
+                        value={formData.form_content.medical_conditions_details}
+                        onChange={(e) => updateFormContent('medical_conditions_details', e.target.value)}
                         placeholder="Please describe your medical conditions..."
                       />
                     )}
@@ -450,8 +486,11 @@ export default function ConsentForms() {
                         <input
                           type="radio"
                           name="medications"
-                          checked={formData.taking_medications === 'no'}
-                          onChange={() => setFormData({...formData, taking_medications: 'no', medications_details: ''})}
+                          checked={formData.form_content.taking_medications === 'no'}
+                          onChange={() => {
+                            updateFormContent('taking_medications', 'no')
+                            updateFormContent('medications_details', '')
+                          }}
                         />
                         No
                       </label>
@@ -459,17 +498,17 @@ export default function ConsentForms() {
                         <input
                           type="radio"
                           name="medications"
-                          checked={formData.taking_medications === 'yes'}
-                          onChange={() => setFormData({...formData, taking_medications: 'yes'})}
+                          checked={formData.form_content.taking_medications === 'yes'}
+                          onChange={() => updateFormContent('taking_medications', 'yes')}
                         />
                         Yes
                       </label>
                     </div>
-                    {formData.taking_medications === 'yes' && (
+                    {formData.form_content.taking_medications === 'yes' && (
                       <textarea
                         className="form-textarea mt-md"
-                        value={formData.medications_details}
-                        onChange={(e) => setFormData({...formData, medications_details: e.target.value})}
+                        value={formData.form_content.medications_details}
+                        onChange={(e) => updateFormContent('medications_details', e.target.value)}
                         placeholder="Please list your medications..."
                       />
                     )}
@@ -482,8 +521,8 @@ export default function ConsentForms() {
                         <input
                           type="radio"
                           name="pregnant"
-                          checked={formData.is_pregnant === 'no'}
-                          onChange={() => setFormData({...formData, is_pregnant: 'no'})}
+                          checked={formData.form_content.is_pregnant === 'no'}
+                          onChange={() => updateFormContent('is_pregnant', 'no')}
                         />
                         No
                       </label>
@@ -491,8 +530,8 @@ export default function ConsentForms() {
                         <input
                           type="radio"
                           name="pregnant"
-                          checked={formData.is_pregnant === 'yes'}
-                          onChange={() => setFormData({...formData, is_pregnant: 'yes'})}
+                          checked={formData.form_content.is_pregnant === 'yes'}
+                          onChange={() => updateFormContent('is_pregnant', 'yes')}
                         />
                         Yes
                       </label>
@@ -501,15 +540,31 @@ export default function ConsentForms() {
                 </div>
               )}
               
-              {/* Step 4: Signature & Consent */}
+              {/* Step 4: ID Photo Upload */}
               {currentStep === 4 && (
+                <div>
+                  <div className="form-group">
+                    <label className="form-label">Government-Issued ID</label>
+                    <p className="text-muted text-sm mb-lg">
+                      Please upload a photo of a valid government-issued ID (driver's license, state ID, or passport).
+                    </p>
+                    <IDUpload 
+                      onUploadComplete={handleIDUpload}
+                      initialUrl={formData.id_photo_url}
+                    />
+                  </div>
+                </div>
+              )}
+              
+              {/* Step 5: Signature & Consent */}
+              {currentStep === 5 && (
                 <div>
                   <div className="form-group">
                     <label className="form-checkbox">
                       <input
                         type="checkbox"
-                        checked={formData.understands_risks === 'yes'}
-                        onChange={(e) => setFormData({...formData, understands_risks: e.target.checked ? 'yes' : 'no'})}
+                        checked={formData.form_content.understands_risks === 'yes'}
+                        onChange={(e) => updateFormContent('understands_risks', e.target.checked ? 'yes' : 'no')}
                       />
                       I understand the risks associated with body piercing, including but not limited to infection, scarring, and allergic reactions.
                     </label>
@@ -519,8 +574,8 @@ export default function ConsentForms() {
                     <label className="form-checkbox">
                       <input
                         type="checkbox"
-                        checked={formData.agrees_aftercare === 'yes'}
-                        onChange={(e) => setFormData({...formData, agrees_aftercare: e.target.checked ? 'yes' : 'no'})}
+                        checked={formData.form_content.agrees_aftercare === 'yes'}
+                        onChange={(e) => updateFormContent('agrees_aftercare', e.target.checked ? 'yes' : 'no')}
                       />
                       I agree to follow all aftercare instructions provided by the studio.
                     </label>
@@ -530,8 +585,8 @@ export default function ConsentForms() {
                     <label className="form-checkbox">
                       <input
                         type="checkbox"
-                        checked={formData.is_18_or_has_guardian === 'yes'}
-                        onChange={(e) => setFormData({...formData, is_18_or_has_guardian: e.target.checked ? 'yes' : 'no'})}
+                        checked={formData.form_content.is_18_or_has_guardian === 'yes'}
+                        onChange={(e) => updateFormContent('is_18_or_has_guardian', e.target.checked ? 'yes' : 'no')}
                       />
                       I am 18 years of age or older, or I have a parent/guardian present.
                     </label>
@@ -564,14 +619,14 @@ export default function ConsentForms() {
               
               <div style={{ flex: 1 }} />
               
-              {currentStep < 4 ? (
+              {currentStep < TOTAL_STEPS ? (
                 <button 
                   type="button" 
                   className="btn btn-primary"
                   onClick={() => setCurrentStep(currentStep + 1)}
                   disabled={
                     (currentStep === 1 && !formData.client_id) ||
-                    (currentStep === 2 && (!formData.piercing_type || !formData.jewelry_material))
+                    (currentStep === 2 && (!formData.form_content.piercing_type || !formData.form_content.jewelry_material))
                   }
                 >
                   Next
@@ -618,34 +673,52 @@ export default function ConsentForms() {
               <div className="form-row mb-lg">
                 <div>
                   <p className="text-muted text-sm">Piercing Type</p>
-                  <p className="font-medium">{viewingForm.piercing_type}</p>
+                  <p className="font-medium">{viewingForm.form_content?.piercing_type}</p>
                 </div>
                 <div>
                   <p className="text-muted text-sm">Location</p>
-                  <p className="font-medium">{viewingForm.piercing_location || '-'}</p>
+                  <p className="font-medium">{viewingForm.form_content?.piercing_location || '-'}</p>
                 </div>
               </div>
               
               <div className="form-row mb-lg">
                 <div>
                   <p className="text-muted text-sm">Jewelry Type</p>
-                  <p className="font-medium">{viewingForm.jewelry_type || '-'}</p>
+                  <p className="font-medium">{viewingForm.form_content?.jewelry_type || '-'}</p>
                 </div>
                 <div>
                   <p className="text-muted text-sm">Jewelry Material</p>
-                  <p className="font-medium">{viewingForm.jewelry_material}</p>
+                  <p className="font-medium">{viewingForm.form_content?.jewelry_material}</p>
                 </div>
               </div>
               
               <div className="mb-lg">
                 <p className="text-muted text-sm mb-sm">Health Information</p>
                 <ul style={{ paddingLeft: '1.5rem' }}>
-                  <li>Allergies: {viewingForm.has_allergies === 'yes' ? viewingForm.allergies_details : 'None'}</li>
-                  <li>Medical Conditions: {viewingForm.has_medical_conditions === 'yes' ? viewingForm.medical_conditions_details : 'None'}</li>
-                  <li>Medications: {viewingForm.taking_medications === 'yes' ? viewingForm.medications_details : 'None'}</li>
-                  <li>Pregnant: {viewingForm.is_pregnant === 'yes' ? 'Yes' : 'No'}</li>
+                  <li>Allergies: {viewingForm.form_content?.has_allergies === 'yes' ? viewingForm.form_content?.allergies_details : 'None'}</li>
+                  <li>Medical Conditions: {viewingForm.form_content?.has_medical_conditions === 'yes' ? viewingForm.form_content?.medical_conditions_details : 'None'}</li>
+                  <li>Medications: {viewingForm.form_content?.taking_medications === 'yes' ? viewingForm.form_content?.medications_details : 'None'}</li>
+                  <li>Pregnant: {viewingForm.form_content?.is_pregnant === 'yes' ? 'Yes' : 'No'}</li>
                 </ul>
               </div>
+              
+              {viewingForm.id_photo_url && (
+                <div className="mb-lg">
+                  <p className="text-muted text-sm mb-sm">Government ID</p>
+                  <div style={{ 
+                    background: 'var(--color-bg-secondary)', 
+                    padding: '1rem', 
+                    borderRadius: 'var(--radius-md)',
+                    display: 'inline-block'
+                  }}>
+                    <img 
+                      src={viewingForm.id_photo_url} 
+                      alt="Government ID" 
+                      style={{ maxWidth: '300px', height: 'auto', borderRadius: 'var(--radius-sm)' }}
+                    />
+                  </div>
+                </div>
+              )}
               
               {viewingForm.signature_data && (
                 <div>

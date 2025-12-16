@@ -11,22 +11,22 @@ export default function Layout() {
         </div>
         
         <nav className="sidebar-nav">
-          <NavLink to="/" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} end>
+          <NavLink to="/app" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} end>
             <LayoutDashboard size={20} />
             <span>Dashboard</span>
           </NavLink>
           
-          <NavLink to="/clients" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+          <NavLink to="/app/clients" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
             <Users size={20} />
             <span>Clients</span>
           </NavLink>
           
-          <NavLink to="/consent-forms" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+          <NavLink to="/app/consent-forms" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
             <FileText size={20} />
             <span>Consent Forms</span>
           </NavLink>
           
-          <NavLink to="/inventory" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+          <NavLink to="/app/inventory" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
             <Package size={20} />
             <span>Inventory</span>
           </NavLink>

@@ -18,7 +18,27 @@ def get_consent_forms():
 
 @consent_bp.route('', methods=['POST'])
 def create_consent_form():
-    """Create a new consent form"""
+    """
+    Create a new consent form.
+    
+    Expected JSON payload:
+    {
+        "client_id": 1,
+        "service_type": "piercing",
+        "form_content": {
+            "piercing_type": "Ear Lobe",
+            "piercing_location": "Left ear",
+            "jewelry_type": "Stud",
+            "jewelry_material": "Titanium",
+            "has_allergies": "no",
+            "allergies_details": "",
+            "has_medical_conditions": "no",
+            ...
+        },
+        "signature_data": "data:image/png;base64,...",
+        "id_photo_url": "https://firebasestorage..."
+    }
+    """
     session = Session()
     try:
         data = request.json
@@ -32,21 +52,10 @@ def create_consent_form():
         
         form = ConsentForm(
             client_id=client_id,
-            piercing_type=data.get('piercing_type'),
-            piercing_location=data.get('piercing_location'),
-            jewelry_type=data.get('jewelry_type'),
-            jewelry_material=data.get('jewelry_material'),
-            has_allergies=data.get('has_allergies', 'no'),
-            allergies_details=data.get('allergies_details'),
-            has_medical_conditions=data.get('has_medical_conditions', 'no'),
-            medical_conditions_details=data.get('medical_conditions_details'),
-            is_pregnant=data.get('is_pregnant', 'no'),
-            taking_medications=data.get('taking_medications', 'no'),
-            medications_details=data.get('medications_details'),
-            understands_risks=data.get('understands_risks', 'yes'),
-            agrees_aftercare=data.get('agrees_aftercare', 'yes'),
-            is_18_or_has_guardian=data.get('is_18_or_has_guardian', 'yes'),
-            signature_data=data.get('signature_data')
+            service_type=data.get('service_type', 'piercing'),
+            form_content=data.get('form_content', {}),
+            signature_data=data.get('signature_data'),
+            id_photo_url=data.get('id_photo_url')
         )
         
         session.add(form)
