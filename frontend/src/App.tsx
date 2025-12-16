@@ -4,12 +4,17 @@ import Dashboard from './pages/Dashboard'
 import Clients from './pages/Clients'
 import ConsentForms from './pages/ConsentForms'
 import Inventory from './pages/Inventory'
+import Landing from './pages/Landing'
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Layout />}>
+        {/* Landing Page - Public */}
+        <Route path="/" element={<Landing />} />
+        
+        {/* App Routes - Dashboard */}
+        <Route path="/app" element={<Layout />}>
           <Route index element={<Dashboard />} />
           <Route path="clients" element={<Clients />} />
           <Route path="consent-forms" element={<ConsentForms />} />
